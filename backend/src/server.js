@@ -8,11 +8,12 @@ dotenv.config({ path: path.resolve(__dirname, '../.env') });
 dotenv.config();
 
 import app from './app.js';
+import pool from './config/db.js';
 import { closeStockfishService } from './services/stockfishService.js';
 
 const PORT = process.env.PORT || 3000;
 
-const server = app.listen(PORT, () => {
+const server = app.listen(PORT, '0.0.0.0', () => {
   console.log(`Chess Analyser backend listening on port ${PORT}`);
   console.log(`API health check: http://localhost:${PORT}/api/health`);
   console.log(`Database health check: http://localhost:${PORT}/api/health/db`);
@@ -24,18 +25,27 @@ async function shutdown(signal) {
   isShuttingDown = true;
   console.log(`Received ${signal}; shutting down Chess Analyser backend.`);
 
-  server.close(async () => {
-    try {
-      await closeStockfishService();
-      process.exitCode = 0;
-    } catch (error) {
-      console.error('[Shutdown Error] Failed to stop Stockfish:', error.message);
-      process.exitCode = 1;
+  server.close(async (error) => {
+    if (error) {
+      console.error('[Shutdown Error] Failed to close HTTP server:', error);
     }
+
+    const results = await Promise.allSettled([
+      closeStockfishService(),
+      pool.end(),
+    ]);
+
+    if (results[0].status === 'rejected') {
+      console.error('[Shutdown Error] Failed to stop Stockfish:', results[0].reason);
+    }
+    if (results[1].status === 'rejected') {
+      console.error('[Shutdown Error] Failed to close MySQL pool:', results[1].reason);
+    }
+    process.exitCode = error || results.some((result) => result.status === 'rejected') ? 1 : 0;
   });
 }
 
-process.once('SIGINT', () => void shutdown('SIGINT'));
-process.once('SIGTERM', () => void shutdown('SIGTERM'));
+process.on('SIGINT', () => void shutdown('SIGINT'));
+process.on('SIGTERM', () => void shutdown('SIGTERM'));
 
 export default server;

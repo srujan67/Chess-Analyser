@@ -1,0 +1,12 @@
+.env
+.env.*
+.envrc
+node_modules
+.git
+.gitignore
+.npmrc
+*.log
+coverage
+scripts
+src/**/*.test.js
+README*
