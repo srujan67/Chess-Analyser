@@ -90,6 +90,23 @@ function EmptyState({ status, error, onAnalyze, onRetry }) {
   );
 }
 
+function MovesVisibilityControl({ isCollapsed, onToggle }) {
+  return (
+    <button
+      type="button"
+      className="moves-visibility-control"
+      onClick={onToggle}
+      aria-controls="moves-panel"
+      aria-expanded={!isCollapsed}
+      aria-label={isCollapsed ? 'Show Moves panel' : 'Hide Moves panel'}
+      title={isCollapsed ? 'Show Moves panel' : 'Hide Moves panel'}
+    >
+      <span aria-hidden="true">{isCollapsed ? '+' : '−'}</span>
+      <span>{isCollapsed ? 'Show Moves' : 'Hide Moves'}</span>
+    </button>
+  );
+}
+
 export default function SuggestionsPanel({
   analysis = null,
   analysisStatus = 'empty',
@@ -97,6 +114,8 @@ export default function SuggestionsPanel({
   currentMoveIndex = 0,
   moves = [],
   headers = {},
+  isMovesCollapsed = false,
+  onToggleMoves,
   onSelectMove,
   onAnalyze,
   onRetry,
@@ -117,13 +136,19 @@ export default function SuggestionsPanel({
 
   if (analysisStatus !== 'ready' || !analysis) {
     return (
-      <section className="panel suggestions-panel" aria-labelledby="suggestions-panel-title">
+      <section id="chess-coach-panel" className="panel suggestions-panel" aria-labelledby="suggestions-panel-title">
         <div className="panel-header">
           <div className="panel-header-title-group">
             <span className="panel-icon coach-header-icon" aria-hidden="true">♟</span>
             <h2 id="suggestions-panel-title" className="panel-title">Chess Coach</h2>
           </div>
-          <span className="badge badge-subtle">Stockfish</span>
+          <div className="panel-header-actions">
+            <span className="badge badge-subtle">Stockfish</span>
+            <MovesVisibilityControl
+              isCollapsed={isMovesCollapsed}
+              onToggle={onToggleMoves}
+            />
+          </div>
         </div>
         <div className="panel-body suggestions-body">
           <EmptyState
@@ -139,13 +164,19 @@ export default function SuggestionsPanel({
 
   if (!summary || summary.totalMovesAnalyzed === 0) {
     return (
-      <section className="panel suggestions-panel" aria-labelledby="suggestions-panel-title">
+      <section id="chess-coach-panel" className="panel suggestions-panel" aria-labelledby="suggestions-panel-title">
         <div className="panel-header">
           <div className="panel-header-title-group">
             <span className="panel-icon coach-header-icon" aria-hidden="true">♟</span>
             <h2 id="suggestions-panel-title" className="panel-title">Chess Coach</h2>
           </div>
-          <span className="badge badge-subtle">Depth {analysis.depth ?? '—'}</span>
+          <div className="panel-header-actions">
+            <span className="badge badge-subtle">Depth {analysis.depth ?? '—'}</span>
+            <MovesVisibilityControl
+              isCollapsed={isMovesCollapsed}
+              onToggle={onToggleMoves}
+            />
+          </div>
         </div>
         <div className="panel-body suggestions-body">
           <div className="coach-state-message">
@@ -175,15 +206,21 @@ export default function SuggestionsPanel({
     : null;
 
   return (
-    <section className="panel suggestions-panel" aria-labelledby="suggestions-panel-title">
+    <section id="chess-coach-panel" className="panel suggestions-panel" aria-labelledby="suggestions-panel-title">
       <div className="panel-header">
         <div className="panel-header-title-group">
           <span className="panel-icon coach-header-icon" aria-hidden="true">♟</span>
           <h2 id="suggestions-panel-title" className="panel-title">Chess Coach</h2>
         </div>
-        <span className="badge badge-subtle">
-          {analysis.engineVersion || 'Stockfish'} · depth {analysis.depth ?? '—'}
-        </span>
+        <div className="panel-header-actions">
+          <span className="badge badge-subtle">
+            {analysis.engineVersion || 'Stockfish'} · depth {analysis.depth ?? '—'}
+          </span>
+          <MovesVisibilityControl
+            isCollapsed={isMovesCollapsed}
+            onToggle={onToggleMoves}
+          />
+        </div>
       </div>
 
       <div className="panel-body suggestions-body">
