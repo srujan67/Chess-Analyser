@@ -3,6 +3,7 @@ import { createAnalysisRouter } from './routes/analysis.routes.js';
 import { rateLimit } from 'express-rate-limit';
 import { createAuthRouter } from './routes/auth.routes.js';
 import { createRequireAuth } from './middleware/requireAuth.js';
+import { clientIpRateLimitKey } from './middleware/clientIpRateLimitKey.js';
 import { createAuthService } from './services/authService.js';
 import chessCoachRouter from './routes/chessCoach.routes.js';
 import gameAnalysisRouter from './routes/gameAnalysis.routes.js';
@@ -10,6 +11,8 @@ import healthRouter from './routes/health.routes.js';
 import gameRouter from './routes/game.routes.js';
 
 const app = express();
+// Render's web-service load balancer is the single trusted ingress hop.
+app.set('trust proxy', 1);
 const authService = createAuthService();
 const requireAuth = createRequireAuth(authService);
 
@@ -33,6 +36,7 @@ app.use(
     limit: 30,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
+    keyGenerator: clientIpRateLimitKey,
     handler: (_req, res) => {
       res.status(429).json({
         error: 'Too Many Requests',

@@ -7,6 +7,7 @@ import {
   serializeClearedSessionCookie,
   serializeSessionCookie,
 } from '../auth/sessionCookie.js';
+import { clientIpRateLimitKey } from '../middleware/clientIpRateLimitKey.js';
 
 const LIMITER_WINDOW_MS = 15 * 60 * 1000;
 
@@ -39,7 +40,7 @@ function createLimiter({ windowMs, limit, message, keyGenerator }) {
     limit,
     standardHeaders: 'draft-8',
     legacyHeaders: false,
-    ...(keyGenerator ? { keyGenerator } : {}),
+    keyGenerator: keyGenerator || clientIpRateLimitKey,
     handler: (_req, res) => {
       res.status(429).json({
         error: 'Too Many Requests',
