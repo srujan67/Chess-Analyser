@@ -1,24 +1,47 @@
 import express from 'express';
 import { createAnalysisRouter } from './routes/analysis.routes.js';
+import { rateLimit } from 'express-rate-limit';
+import { createAuthRouter } from './routes/auth.routes.js';
+import { createRequireAuth } from './middleware/requireAuth.js';
+import { createAuthService } from './services/authService.js';
 import chessCoachRouter from './routes/chessCoach.routes.js';
 import gameAnalysisRouter from './routes/gameAnalysis.routes.js';
 import healthRouter from './routes/health.routes.js';
 import gameRouter from './routes/game.routes.js';
 
 const app = express();
+const authService = createAuthService();
+const requireAuth = createRequireAuth(authService);
 
 // Parse incoming JSON request bodies
 app.use(express.json());
 
 // API Routes
 app.use('/api/health', healthRouter);
+app.use('/api/auth', createAuthRouter({ authService }));
 app.use(
   '/api/games/:gameId/analysis/:analysisId/moves/:moveId/explanation',
   chessCoachRouter,
 );
 app.use('/api/games/:gameId/analysis', gameAnalysisRouter);
 app.use('/api/games', gameRouter);
-app.use('/api/analysis', createAnalysisRouter());
+app.use(
+  '/api/analysis',
+  requireAuth,
+  rateLimit({
+    windowMs: 15 * 60 * 1000,
+    limit: 30,
+    standardHeaders: 'draft-8',
+    legacyHeaders: false,
+    handler: (_req, res) => {
+      res.status(429).json({
+        error: 'Too Many Requests',
+        message: 'Too many analysis requests. Try again later.',
+      });
+    },
+  }),
+  createAnalysisRouter(),
+);
 
 // 404 Handler for unknown routes
 app.use((req, res) => {

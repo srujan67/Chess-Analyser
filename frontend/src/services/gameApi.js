@@ -4,7 +4,7 @@ async function getJson(url, unavailableMessage, serverErrorMessage) {
   let response;
 
   try {
-    response = await fetch(url);
+    response = await fetch(url, { credentials: 'same-origin' });
   } catch {
     throw new Error(unavailableMessage);
   }
@@ -55,6 +55,7 @@ export async function saveGame(pgn) {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({ pgn }),
+      credentials: 'same-origin',
     });
   } catch {
     throw new Error('Could not connect to the backend. The game was not saved.');
@@ -162,7 +163,9 @@ export async function getSavedGame(id) {
 export async function getGameAnalysis(id) {
   let response;
   try {
-    response = await fetch(`${API_URL}/${encodeURIComponent(id)}/analysis`);
+    response = await fetch(`${API_URL}/${encodeURIComponent(id)}/analysis`, {
+      credentials: 'same-origin',
+    });
   } catch {
     throw new Error('Could not connect to the backend. Game analysis could not be loaded.');
   }
@@ -216,6 +219,7 @@ export async function analyzeGame(id, depth = 12) {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ depth }),
+      credentials: 'same-origin',
     });
   } catch {
     throw new Error('Could not connect to the backend. Game analysis was not completed.');

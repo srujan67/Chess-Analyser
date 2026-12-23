@@ -27,6 +27,7 @@ describe('gameApi - saveGame', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ pgn }),
+      credentials: 'same-origin',
     });
   });
 
@@ -41,7 +42,9 @@ describe('gameApi - saveGame', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       await expect(getSavedGames()).resolves.toEqual(games);
-      expect(fetchMock).toHaveBeenCalledWith('/api/games');
+      expect(fetchMock).toHaveBeenCalledWith('/api/games', {
+        credentials: 'same-origin',
+      });
     });
 
     it('retrieves a saved game by ID including its PGN and move records', async () => {
@@ -61,7 +64,9 @@ describe('gameApi - saveGame', () => {
       vi.stubGlobal('fetch', fetchMock);
 
       await expect(getSavedGame(8)).resolves.toEqual(game);
-      expect(fetchMock).toHaveBeenCalledWith('/api/games/8');
+      expect(fetchMock).toHaveBeenCalledWith('/api/games/8', {
+        credentials: 'same-origin',
+      });
     });
 
     it('reports list and detail retrieval failures without leaking server internals', async () => {
@@ -181,7 +186,9 @@ describe('gameApi - game analysis', () => {
     vi.stubGlobal('fetch', fetchMock);
 
     await expect(getGameAnalysis(42)).resolves.toBeNull();
-    expect(fetchMock).toHaveBeenCalledWith('/api/games/42/analysis');
+    expect(fetchMock).toHaveBeenCalledWith('/api/games/42/analysis', {
+      credentials: 'same-origin',
+    });
   });
 
   it('loads the latest completed analysis and per-move engine facts', async () => {
@@ -228,8 +235,11 @@ describe('gameApi - game analysis', () => {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({ depth: 12 }),
+      credentials: 'same-origin',
     });
-    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/games/42/analysis');
+    expect(fetchMock).toHaveBeenNthCalledWith(2, '/api/games/42/analysis', {
+      credentials: 'same-origin',
+    });
   });
 
   it('reports safe errors when analysis cannot be loaded or started', async () => {

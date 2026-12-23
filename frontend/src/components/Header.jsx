@@ -1,8 +1,13 @@
 import { useState, useEffect, useRef } from 'react';
+import { useAuth } from '../context/authContext';
+import AuthModal from './AuthModal';
 
 export default function Header({ onOpenImport, onOpenSavedGames }) {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
+  const [authModalMode, setAuthModalMode] = useState(null);
+  const [logoutError, setLogoutError] = useState('');
   const headerRef = useRef(null);
+  const { user, status, sessionError, logout } = useAuth();
 
   // Close menu when pressing Escape or clicking outside
   useEffect(() => {
@@ -51,7 +56,26 @@ export default function Header({ onOpenImport, onOpenSavedGames }) {
 
   const handleSavedGamesClick = () => {
     setIsMenuOpen(false);
+    if (!user) {
+      setAuthModalMode('login');
+      return;
+    }
     onOpenSavedGames?.();
+  };
+
+  const handleLogout = async () => {
+    setLogoutError('');
+    try {
+      await logout();
+      setIsMenuOpen(false);
+    } catch (error) {
+      setLogoutError(error.message);
+    }
+  };
+
+  const openAuthModal = (mode) => {
+    setIsMenuOpen(false);
+    setAuthModalMode(mode);
   };
 
   return (
@@ -85,10 +109,34 @@ export default function Header({ onOpenImport, onOpenSavedGames }) {
 
         {/* Desktop prominent Import PGN action */}
         <div className="header-actions">
+          {user ? (
+            <div className="header-account">
+              <span className="header-account-name" title={user.email}>
+                {user.username}
+              </span>
+              <button
+                type="button"
+                className="btn btn-outline"
+                onClick={handleLogout}
+              >
+                Log out
+              </button>
+            </div>
+          ) : status === 'loading' ? (
+            <span className="auth-status" role="status">Checking account...</span>
+          ) : (
+            <button
+              type="button"
+              className="btn btn-outline"
+              onClick={() => openAuthModal('login')}
+            >
+              Log in / Register
+            </button>
+          )}
           <button
             type="button"
             className="btn btn-outline btn-saved-games"
-            onClick={onOpenSavedGames}
+            onClick={handleSavedGamesClick}
             title="Browse saved games"
           >
             Saved Games
@@ -165,6 +213,12 @@ export default function Header({ onOpenImport, onOpenSavedGames }) {
         </button>
       </div>
 
+      {(logoutError || (status === 'error' && sessionError)) && (
+        <p className="feedback-banner feedback-error auth-header-error" role="alert">
+          {logoutError || `Could not verify your session: ${sessionError}`}
+        </p>
+      )}
+
       {/* Collapsible Mobile Menu */}
       {isMenuOpen && (
         <nav
@@ -185,6 +239,39 @@ export default function Header({ onOpenImport, onOpenSavedGames }) {
             </button>
           </div>
           <div className="mobile-nav-items">
+            {user ? (
+              <>
+                <span className="auth-status">
+                  Signed in as <strong>{user.username}</strong>
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-outline mobile-menu-item-btn"
+                  onClick={handleLogout}
+                >
+                  Log out
+                </button>
+              </>
+            ) : status === 'loading' ? (
+              <span className="auth-status" role="status">Checking account...</span>
+            ) : (
+              <>
+                <button
+                  type="button"
+                  className="btn btn-outline mobile-menu-item-btn"
+                  onClick={() => openAuthModal('login')}
+                >
+                  Log in
+                </button>
+                <button
+                  type="button"
+                  className="btn btn-secondary mobile-menu-item-btn"
+                  onClick={() => openAuthModal('register')}
+                >
+                  Create account
+                </button>
+              </>
+            )}
             <button
               type="button"
               className="btn btn-outline mobile-menu-item-btn"
@@ -221,6 +308,13 @@ export default function Header({ onOpenImport, onOpenSavedGames }) {
             </button>
           </div>
         </nav>
+      )}
+      {authModalMode !== null && (
+        <AuthModal
+          isOpen
+          initialMode={authModalMode}
+          onClose={() => setAuthModalMode(null)}
+        />
       )}
     </header>
   );
