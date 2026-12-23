@@ -250,6 +250,7 @@ export default function App() {
         <section className="dashboard-col moves-column" aria-label="Move History Section">
           <MoveHistory
             moves={gameData.moves}
+            analysis={analysisStatus === 'ready' ? gameAnalysis : null}
             currentMoveIndex={currentMoveIndex}
             headers={gameData.headers}
             onSelectMove={handleSelectMove}

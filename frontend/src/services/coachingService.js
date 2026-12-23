@@ -45,11 +45,11 @@ const MOVE_ROASTS = {
   mistake: [
     'A decent plan, just not the engine’s favourite plot twist.',
     'Stockfish has filed a polite objection.',
-    'The engine found a better square for this idea. Naturally, it brought receipts.',
+    'The engine filed its objection with an evaluation attached.',
   ],
   inaccuracy: [
     'Not a disaster; more like leaving the good seat for the aisle.',
-    'A small missed upgrade. The position noticed.',
+    'A small missed upgrade, according to the engine.',
     'The engine found a slightly shinier route. No drama required.',
   ],
   best_or_acceptable: [
@@ -129,10 +129,19 @@ function explanationFor(move, eventIndex) {
   const preferred = preferredMoveName(move);
   const moveNo = asMoveNumber(move.plyNumber);
   const moveLabel = moveNo ? `move ${moveNo}` : 'this move';
+  const centipawnLoss = finiteNumber(move.centipawnLoss);
+  const shortInsight = move.classification === 'best_or_acceptable'
+    ? `${played} landed in Stockfish’s best-or-acceptable band.`
+    : centipawnLoss !== null
+      ? `Stockfish recorded a ${(centipawnLoss / 100).toFixed(2)}-pawn loss after ${played}.`
+      : move.evaluationBeforeType === 'mate' && move.evaluationAfterType === 'mate'
+        ? formatEvaluationChange(move)
+        : `Stockfish classified ${played} as ${labelForClassification(move.classification).toLowerCase()}.`;
 
   if (move.classification === 'best_or_acceptable') {
     return {
       headline: MOVE_HEADLINES.best_or_acceptable[eventIndex % 3],
+      shortInsight,
       whatHappened: `${played} held up within Stockfish’s acceptable range on ${moveLabel}. ${formatEvaluationChange(move)}`,
       betterIdea: preferred
         ? `Stockfish’s recorded choice was ${preferred}; your move also stayed close enough to its preferred score.`
@@ -157,10 +166,13 @@ function explanationFor(move, eventIndex) {
 
   return {
     headline: MOVE_HEADLINES[move.classification][eventIndex % 3],
+    shortInsight,
     whatHappened: `You played ${played} on ${moveLabel}. ${formatEvaluationChange(move)}`,
     whyItWasProblematic: why,
     betterIdea: alternative,
-    coachingTip: 'Before moving, compare your candidate with the engine’s suggestion and check whether the resulting evaluation stays steady.',
+    coachingTip: preferred
+      ? `Before committing, compare ${played} with ${preferred} and check the recorded evaluation.`
+      : 'Before committing, compare candidate moves; this record has no best-move suggestion.',
     roast: MOVE_ROASTS[move.classification][eventIndex % 3],
   };
 }
@@ -221,7 +233,7 @@ function buildSummaryLessons(errors, positiveMoves) {
 
 export function buildGameCoaching(analysis, playedMoves = []) {
   if (!analysis || !Array.isArray(analysis.moves)) {
-    return { events: [], summary: null };
+    return { events: [], moves: [], summary: null };
   }
 
   const counts = {
@@ -258,13 +270,15 @@ export function buildGameCoaching(analysis, playedMoves = []) {
   const positiveMoves = choosePositiveMoves(
     validMoves.filter((move) => move.classification === 'best_or_acceptable' && move.color),
   );
-  const selectedMoves = [...errors, ...positiveMoves]
-    .sort((left, right) => left.plyNumber - right.plyNumber);
-  const events = selectedMoves.map((move, index) => ({
+  const moves = validMoves.map((move, index) => ({
     ...move,
     label: labelForClassification(move.classification),
     explanation: explanationFor(move, index),
   }));
+  const selectedPlys = new Set(
+    [...errors, ...positiveMoves].map((move) => move.plyNumber),
+  );
+  const events = moves.filter((move) => selectedPlys.has(move.plyNumber));
   const whiteSerious = counts.white.seriousMistakes;
   const blackSerious = counts.black.seriousMistakes;
 
@@ -277,6 +291,7 @@ export function buildGameCoaching(analysis, playedMoves = []) {
 
   return {
     events,
+    moves,
     summary: {
       counts,
       fewerSeriousMistakes,

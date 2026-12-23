@@ -89,6 +89,7 @@ describe('buildGameCoaching', () => {
     expect(result.summary.fewerSeriousMistakes).toBe('tie');
     expect(result.events.map((event) => event.plyNumber)).toEqual([1, 2, 3, 4]);
     expect(result.events[0].explanation.whatHappened).toContain('e4');
+    expect(result.events[0].explanation.shortInsight).toContain('2.50-pawn loss');
     expect(result.events[0].explanation.betterIdea).toContain('d4');
     expect(result.events[0].explanation.whatHappened).toContain('2.50 pawns');
     expect(result.events[3].label).toBe('Solid move');
@@ -123,8 +124,33 @@ describe('buildGameCoaching', () => {
       blunder: 0,
     });
     expect(result.events.length).toBe(3);
+    expect(result.moves).toHaveLength(10);
     expect(new Set(result.events.map((event) => event.color))).toEqual(new Set(['w', 'b']));
     expect(result.summary.fewerSeriousMistakes).toBe('tie');
+  });
+
+  it('creates compact engine-grounded insight for every move, not only listed moments', () => {
+    const moves = Array.from({ length: 12 }, (_, index) => ({
+      color: index % 2 === 0 ? 'w' : 'b',
+      san: index % 2 === 0 ? 'Nf3' : 'Nf6',
+    }));
+    const analysis = {
+      moves: moves.map((move, index) => analysisMove({
+        plyNumber: index + 1,
+        classification: index === 5 ? 'blunder' : 'best_or_acceptable',
+        playedSan: move.san,
+        centipawnLoss: index === 5 ? 225 : 0,
+      })),
+    };
+
+    const result = buildGameCoaching(analysis, moves);
+
+    expect(result.moves).toHaveLength(12);
+    expect(result.events.map((move) => move.plyNumber)).not.toContain(3);
+    expect(result.moves[2].explanation.shortInsight).toContain('Nf3');
+    expect(result.moves[2].explanation.shortInsight.length).toBeLessThan(100);
+    expect(result.moves[5].explanation.shortInsight).toContain('2.25-pawn loss');
+    expect(result.moves[5].explanation.shortInsight).not.toMatch(/fork|pin|checkmate/i);
   });
 
   it('does not make tactical claims when best moves or evaluations are absent', () => {
@@ -174,6 +200,7 @@ describe('buildGameCoaching', () => {
   it('handles an analysis with no usable per-move data', () => {
     expect(buildGameCoaching({ moves: [] }, [])).toEqual({
       events: [],
+      moves: [],
       summary: {
         counts: {
           white: { inaccuracy: 0, mistake: 0, blunder: 0, seriousMistakes: 0 },

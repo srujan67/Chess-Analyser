@@ -2,12 +2,41 @@ import { useEffect, useRef } from 'react';
 
 export default function MoveHistory({
   moves = [],
+  analysis = null,
   currentMoveIndex = 0,
   headers = null,
   onSelectMove,
 }) {
   const activeBtnRef = useRef(null);
   const tableWrapperRef = useRef(null);
+  const moveClassifications = new Map(
+    (Array.isArray(analysis?.moves) ? analysis.moves : [])
+      .filter((move) => Number.isInteger(Number(move?.plyNumber)))
+      .map((move) => [Number(move.plyNumber), move.classification]),
+  );
+  const classificationLabels = {
+    best_or_acceptable: 'Best or acceptable',
+    inaccuracy: 'Inaccuracy',
+    mistake: 'Mistake',
+    blunder: 'Blunder',
+  };
+  const renderMove = (move, plyNumber) => {
+    const san = move?.san || move;
+    const classification = moveClassifications.get(plyNumber);
+    const classificationLabel = classificationLabels[classification];
+
+    return (
+      <>
+        {classificationLabel && (
+          <span
+            className={`move-classification-dot move-classification-${classification}`}
+            aria-hidden="true"
+          />
+        )}
+        <span>{san}</span>
+      </>
+    );
+  };
 
   // Auto-scroll ONLY the internal move list container to keep the active move visible.
   // This explicitly avoids calling window.scroll or element.scrollIntoView(),
@@ -149,9 +178,10 @@ export default function MoveHistory({
                           className={`move-btn ${isWhiteActive ? 'active' : ''}`}
                           onClick={() => onSelectMove && onSelectMove(pair.whiteIndex)}
                           ref={isWhiteActive ? activeBtnRef : null}
-                          aria-label={`Move ${pair.moveNumber} White: ${whiteSan}`}
+                          aria-label={`Move ${pair.moveNumber} White: ${whiteSan}${classificationLabels[moveClassifications.get(pair.whiteIndex)] ? `, ${classificationLabels[moveClassifications.get(pair.whiteIndex)]}` : ''}`}
+                          title={classificationLabels[moveClassifications.get(pair.whiteIndex)] || undefined}
                         >
-                          {whiteSan}
+                          {renderMove(pair.white, pair.whiteIndex)}
                         </button>
                       </td>
                       <td className="col-move">
@@ -161,9 +191,10 @@ export default function MoveHistory({
                             className={`move-btn ${isBlackActive ? 'active' : ''}`}
                             onClick={() => onSelectMove && onSelectMove(pair.blackIndex)}
                             ref={isBlackActive ? activeBtnRef : null}
-                            aria-label={`Move ${pair.moveNumber} Black: ${blackSan}`}
+                            aria-label={`Move ${pair.moveNumber} Black: ${blackSan}${classificationLabels[moveClassifications.get(pair.blackIndex)] ? `, ${classificationLabels[moveClassifications.get(pair.blackIndex)]}` : ''}`}
+                            title={classificationLabels[moveClassifications.get(pair.blackIndex)] || undefined}
                           >
-                            {blackSan}
+                            {renderMove(pair.black, pair.blackIndex)}
                           </button>
                         ) : (
                           <span className="move-placeholder">-</span>
