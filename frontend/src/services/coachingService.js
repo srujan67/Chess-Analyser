@@ -1,11 +1,7 @@
+import { getClassificationPresentation } from './classificationPresentation';
+
 const CLASSIFICATIONS = ['best_or_acceptable', 'inaccuracy', 'mistake', 'blunder'];
 const ERROR_CLASSIFICATIONS = ['inaccuracy', 'mistake', 'blunder'];
-const ERROR_LABELS = {
-  inaccuracy: 'Inaccuracy',
-  mistake: 'Mistake',
-  blunder: 'Blunder',
-  best_or_acceptable: 'Solid move',
-};
 
 const COACH_OPENERS = [
   'Stockfish has reviewed the game. It brought notes.',
@@ -36,29 +32,6 @@ const MOVE_HEADLINES = {
   ],
 };
 
-const MOVE_ROASTS = {
-  blunder: [
-    'The evaluation took a sudden detour. It forgot to send a postcard.',
-    'That choice gave the engine something to talk about. It talks in numbers.',
-    'The position changed its mood faster than a king can castle—if only it could.',
-  ],
-  mistake: [
-    'A decent plan, just not the engine’s favourite plot twist.',
-    'Stockfish has filed a polite objection.',
-    'The engine filed its objection with an evaluation attached.',
-  ],
-  inaccuracy: [
-    'Not a disaster; more like leaving the good seat for the aisle.',
-    'A small missed upgrade, according to the engine.',
-    'The engine found a slightly shinier route. No drama required.',
-  ],
-  best_or_acceptable: [
-    'A move the engine can live with. High praise from a calculator.',
-    'Solid chess. The engine is trying not to look impressed.',
-    'That held up well. The evaluation stayed on its best behaviour.',
-  ],
-};
-
 function finiteNumber(value) {
   if (value === null || value === undefined || value === '') return null;
   const parsed = Number(value);
@@ -71,7 +44,7 @@ function asMoveNumber(value) {
 }
 
 function labelForClassification(classification) {
-  return ERROR_LABELS[classification] ?? 'Engine review';
+  return getClassificationPresentation(classification)?.label ?? 'Engine review';
 }
 
 function shortMoveName(move) {
@@ -129,14 +102,12 @@ function explanationFor(move, eventIndex) {
   const preferred = preferredMoveName(move);
   const moveNo = asMoveNumber(move.plyNumber);
   const moveLabel = moveNo ? `move ${moveNo}` : 'this move';
-  const centipawnLoss = finiteNumber(move.centipawnLoss);
-  const shortInsight = move.classification === 'best_or_acceptable'
-    ? `${played} landed in Stockfish’s best-or-acceptable band.`
-    : centipawnLoss !== null
-      ? `Stockfish recorded a ${(centipawnLoss / 100).toFixed(2)}-pawn loss after ${played}.`
-      : move.evaluationBeforeType === 'mate' && move.evaluationAfterType === 'mate'
-        ? formatEvaluationChange(move)
-        : `Stockfish classified ${played} as ${labelForClassification(move.classification).toLowerCase()}.`;
+  const shortInsight = {
+    best_or_acceptable: 'Strong choice—the stored analysis kept it within the best-or-acceptable band.',
+    inaccuracy: 'A little ground slipped away after this move.',
+    mistake: 'This move gave up a bigger chunk of the position’s evaluation.',
+    blunder: 'Oof—the evaluation swung sharply against this move.',
+  }[move.classification];
 
   if (move.classification === 'best_or_acceptable') {
     return {
@@ -146,8 +117,7 @@ function explanationFor(move, eventIndex) {
       betterIdea: preferred
         ? `Stockfish’s recorded choice was ${preferred}; your move also stayed close enough to its preferred score.`
         : 'No alternative best move was recorded, but the engine classified this played move as acceptable.',
-      coachingTip: 'Keep comparing candidate moves before committing; this one stayed within the engine’s acceptable band.',
-      roast: MOVE_ROASTS.best_or_acceptable[eventIndex % 3],
+      coachingTip: null,
     };
   }
 
@@ -170,10 +140,7 @@ function explanationFor(move, eventIndex) {
     whatHappened: `You played ${played} on ${moveLabel}. ${formatEvaluationChange(move)}`,
     whyItWasProblematic: why,
     betterIdea: alternative,
-    coachingTip: preferred
-      ? `Before committing, compare ${played} with ${preferred} and check the recorded evaluation.`
-      : 'Before committing, compare candidate moves; this record has no best-move suggestion.',
-    roast: MOVE_ROASTS[move.classification][eventIndex % 3],
+    coachingTip: 'Next time, compare candidate moves before committing.',
   };
 }
 
@@ -273,6 +240,7 @@ export function buildGameCoaching(analysis, playedMoves = []) {
   const moves = validMoves.map((move, index) => ({
     ...move,
     label: labelForClassification(move.classification),
+    symbol: getClassificationPresentation(move.classification)?.symbol ?? '',
     explanation: explanationFor(move, index),
   }));
   const selectedPlys = new Set(

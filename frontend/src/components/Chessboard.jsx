@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import { Chessboard as ReactChessboard } from 'react-chessboard';
 import { DEFAULT_STARTING_FEN } from '../services/chessService';
+import EvaluationBar from './EvaluationBar';
 
 export default function Chessboard({
   currentFen = DEFAULT_STARTING_FEN,
@@ -8,6 +9,7 @@ export default function Chessboard({
   currentMoveIndex = 0,
   totalMoves = 0,
   headers = {},
+  positionEvaluation = null,
   onNavigate,
 }) {
   const [isFlipped, setIsFlipped] = useState(false);
@@ -51,22 +53,25 @@ export default function Chessboard({
   return (
     <div className="chessboard-container">
       {renderPlayerLabel(topPlayer)}
-      <div className="board-wrapper">
-        <ReactChessboard
-          options={{
-            position: currentFen || DEFAULT_STARTING_FEN,
-            boardOrientation: isFlipped ? 'black' : 'white',
-            allowDragging: false,
-            showNotation: true,
-            darkSquareStyle: { backgroundColor: '#b58863' },
-            lightSquareStyle: { backgroundColor: '#f0d9b5' },
-            squareStyles: customSquareStyles,
-            boardStyle: {
-              borderRadius: '6px',
-              overflow: 'hidden',
-            },
-          }}
-        />
+      <div className="board-position-row">
+        <EvaluationBar evaluation={positionEvaluation} fen={currentFen} />
+        <div className="board-wrapper">
+          <ReactChessboard
+            options={{
+              position: currentFen || DEFAULT_STARTING_FEN,
+              boardOrientation: isFlipped ? 'black' : 'white',
+              allowDragging: false,
+              showNotation: true,
+              darkSquareStyle: { backgroundColor: '#b58863' },
+              lightSquareStyle: { backgroundColor: '#f0d9b5' },
+              squareStyles: customSquareStyles,
+              boardStyle: {
+                borderRadius: '6px',
+                overflow: 'hidden',
+              },
+            }}
+          />
+        </div>
       </div>
       {renderPlayerLabel(bottomPlayer)}
 

@@ -9,6 +9,7 @@ import {
   DEFAULT_STARTING_FEN,
   getNavigationIndex,
 } from './services/chessService';
+import { getEvaluationAtPly } from './services/evaluationBar';
 import { analyzeGame, getGameAnalysis } from './services/gameApi';
 import './App.css';
 
@@ -210,6 +211,7 @@ export default function App() {
     gameData.positions[currentMoveIndex] || DEFAULT_STARTING_FEN;
   const currentMove =
     currentMoveIndex > 0 ? gameData.moves[currentMoveIndex - 1] : null;
+  const positionEvaluation = getEvaluationAtPly(gameAnalysis, currentMoveIndex);
 
   return (
     <div className="app-container">
@@ -227,6 +229,7 @@ export default function App() {
             currentMoveIndex={currentMoveIndex}
             totalMoves={gameData.totalMoves}
             headers={gameData.headers}
+            positionEvaluation={positionEvaluation}
             onNavigate={handleNavigate}
           />
         </section>

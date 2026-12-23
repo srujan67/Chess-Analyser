@@ -124,8 +124,17 @@
   box-shadow: var(--shadow-md);
 }
 
+.board-position-row {
+  display: flex;
+  align-items: stretch;
+  min-width: 0;
+  gap: 8px;
+}
+
 .board-wrapper {
-  width: 100%;
+  width: auto;
+  min-width: 0;
+  flex: 1 1 auto;
   aspect-ratio: 1 / 1;
   border-radius: var(--radius-md);
   overflow: hidden;
@@ -134,6 +143,58 @@
   display: flex;
   align-items: center;
   justify-content: center;
+}
+
+.board-evaluation {
+  display: flex;
+  width: 26px;
+  flex: 0 0 26px;
+  flex-direction: column;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 0;
+}
+
+.board-evaluation-label {
+  color: var(--text-muted);
+  font-size: 8px;
+  font-weight: 700;
+  line-height: 1;
+}
+
+.board-evaluation-track {
+  position: relative;
+  width: 16px;
+  min-height: 0;
+  flex: 1 1 auto;
+  overflow: hidden;
+  background: #262c38;
+  border: 1px solid #4b5364;
+  border-radius: 999px;
+}
+
+.board-evaluation-track:not(.unavailable)::after {
+  position: absolute;
+  top: 50%;
+  right: 0;
+  left: 0;
+  height: 1px;
+  background: rgba(80, 86, 99, 0.8);
+  content: '';
+}
+
+.board-evaluation-track.unavailable {
+  background: var(--bg-tertiary);
+  border-color: var(--border-color);
+}
+
+.board-evaluation-white {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  background: #e8edf5;
+  transition: height 160ms ease-out;
 }
 
 .board-player {
@@ -1070,28 +1131,28 @@
   text-align: left;
 }
 
-.move-classification-dot {
-  width: 7px;
-  height: 7px;
-  flex: 0 0 7px;
-  border-radius: 50%;
-  background: var(--text-muted);
+.move-classification-symbol {
+  flex: 0 0 auto;
+  font-family: var(--font-sans);
+  font-size: 10px;
+  font-weight: 800;
+  line-height: 1;
 }
 
 .move-classification-best_or_acceptable {
-  background: #52b788;
+  color: #52b788;
 }
 
 .move-classification-inaccuracy {
-  background: #e4c45c;
+  color: #e4c45c;
 }
 
 .move-classification-mistake {
-  background: #f39a4a;
+  color: #f39a4a;
 }
 
 .move-classification-blunder {
-  background: #ef6464;
+  color: #ef6464;
 }
 
 .move-btn:hover {
@@ -1794,10 +1855,19 @@
   }
 
   .board-wrapper {
-    width: 100%;
-    max-width: 100%;
+    width: auto;
+    max-width: none;
     aspect-ratio: 1 / 1;
     border-width: 2px;
+  }
+
+  .board-position-row {
+    gap: 6px;
+  }
+
+  .board-evaluation {
+    width: 22px;
+    flex-basis: 22px;
   }
 
   /* Comfortable tap targets for board navigation */

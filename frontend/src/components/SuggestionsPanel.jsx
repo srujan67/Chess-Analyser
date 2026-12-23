@@ -1,12 +1,11 @@
 import { useMemo } from 'react';
 import { buildGameCoaching } from '../services/coachingService';
+import { getClassificationPresentation } from '../services/classificationPresentation';
 
-const CLASSIFICATION_STYLES = {
-  blunder: 'coach-event-blunder',
-  mistake: 'coach-event-mistake',
-  inaccuracy: 'coach-event-inaccuracy',
-  best_or_acceptable: 'coach-event-good',
-};
+function classificationStyle(classification) {
+  const presentation = getClassificationPresentation(classification);
+  return presentation ? `coach-event-${presentation.style}` : '';
+}
 
 function getNavigationTargets(events, currentMoveIndex) {
   const selectedIndex = events.findIndex(
@@ -250,7 +249,7 @@ export default function SuggestionsPanel({
 
           {selectedMove ? (
             <article
-              className={`coach-active-insight ${CLASSIFICATION_STYLES[selectedMove.classification] || ''}`}
+              className={`coach-active-insight ${classificationStyle(selectedMove.classification)}`}
               aria-live="polite"
               aria-atomic="true"
             >
@@ -260,24 +259,20 @@ export default function SuggestionsPanel({
                   {playerName}
                 </span>
                 <span className="coach-event-move-number">{selectedMoveNumber}</span>
-                <span className="coach-classification">{selectedMove.label}</span>
+                <span className="coach-classification">
+                  <span aria-hidden="true">{selectedMove.symbol}</span> {selectedMove.label}
+                </span>
               </div>
               <p className="coach-active-move">
                 Played <strong>{selectedMove.playedSan || 'Move unavailable'}</strong>
               </p>
               <h4>{selectedMove.explanation.headline}</h4>
               <p className="coach-evaluation">{selectedMove.explanation.shortInsight}</p>
-              <p className="coach-roast">{selectedMove.explanation.roast}</p>
-              {selectedMove.classification !== 'best_or_acceptable' && (
+              {selectedMove.explanation.coachingTip && (
                 <p className="coach-insight-lesson">
                   <strong>Try next time:</strong> {selectedMove.explanation.coachingTip}
                 </p>
               )}
-              {selectedMove.bestMoveSan || selectedMove.bestMove ? (
-                <p className="coach-recommendation">
-                  Stockfish preferred <strong>{selectedMove.bestMoveSan || selectedMove.bestMove}</strong>
-                </p>
-              ) : null}
               <details className="coach-why-details">
                 <summary>Why?</summary>
                 <div className="coach-why-content">
@@ -316,14 +311,16 @@ export default function SuggestionsPanel({
                   <button
                     type="button"
                     key={`${event.moveId ?? event.plyNumber}-${event.classification}`}
-                    className={`coach-moment ${CLASSIFICATION_STYLES[event.classification] || ''} ${active ? 'active' : ''}`}
+                    className={`coach-moment ${classificationStyle(event.classification)} ${active ? 'active' : ''}`}
                     onClick={() => onSelectMove?.(event.plyNumber)}
                     aria-pressed={active}
                     aria-label={`${color}, move ${Math.ceil(event.plyNumber / 2)}, ${event.label}: ${moveName}${active ? ', currently selected' : ', select to show on board'}`}
                   >
                     <span className="coach-moment-move">
                       <span>{Math.ceil(event.plyNumber / 2)}.{event.color === 'b' ? '..' : ''} {moveName}</span>
-                      <span className="coach-classification">{event.label}</span>
+                      <span className="coach-classification">
+                        <span aria-hidden="true">{event.symbol}</span> {event.label}
+                      </span>
                     </span>
                     <span className="coach-moment-player">{color}</span>
                     <span className="coach-moment-headline">{event.explanation.headline}</span>

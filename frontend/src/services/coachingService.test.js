@@ -89,10 +89,11 @@ describe('buildGameCoaching', () => {
     expect(result.summary.fewerSeriousMistakes).toBe('tie');
     expect(result.events.map((event) => event.plyNumber)).toEqual([1, 2, 3, 4]);
     expect(result.events[0].explanation.whatHappened).toContain('e4');
-    expect(result.events[0].explanation.shortInsight).toContain('2.50-pawn loss');
+    expect(result.events[0].explanation.shortInsight).toContain('swung sharply');
     expect(result.events[0].explanation.betterIdea).toContain('d4');
     expect(result.events[0].explanation.whatHappened).toContain('2.50 pawns');
-    expect(result.events[3].label).toBe('Solid move');
+    expect(result.events[3].label).toBe('Best or acceptable');
+    expect(result.events[3].symbol).toBe('✓');
     expect(result.events[0].explanation.betterIdea).not.toMatch(/hung|checkmate|fork|pin/i);
     expect(result.summary.lessons.length).toBeLessThanOrEqual(2);
   });
@@ -147,9 +148,9 @@ describe('buildGameCoaching', () => {
 
     expect(result.moves).toHaveLength(12);
     expect(result.events.map((move) => move.plyNumber)).not.toContain(3);
-    expect(result.moves[2].explanation.shortInsight).toContain('Nf3');
+    expect(result.moves[2].explanation.shortInsight).toContain('best-or-acceptable');
     expect(result.moves[2].explanation.shortInsight.length).toBeLessThan(100);
-    expect(result.moves[5].explanation.shortInsight).toContain('2.25-pawn loss');
+    expect(result.moves[5].explanation.shortInsight).toContain('swung sharply');
     expect(result.moves[5].explanation.shortInsight).not.toMatch(/fork|pin|checkmate/i);
   });
 

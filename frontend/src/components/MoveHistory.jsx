@@ -1,4 +1,5 @@
 import { useEffect, useRef } from 'react';
+import { getClassificationPresentation } from '../services/classificationPresentation';
 
 export default function MoveHistory({
   moves = [],
@@ -14,24 +15,21 @@ export default function MoveHistory({
       .filter((move) => Number.isInteger(Number(move?.plyNumber)))
       .map((move) => [Number(move.plyNumber), move.classification]),
   );
-  const classificationLabels = {
-    best_or_acceptable: 'Best or acceptable',
-    inaccuracy: 'Inaccuracy',
-    mistake: 'Mistake',
-    blunder: 'Blunder',
-  };
   const renderMove = (move, plyNumber) => {
     const san = move?.san || move;
     const classification = moveClassifications.get(plyNumber);
-    const classificationLabel = classificationLabels[classification];
+    const presentation = getClassificationPresentation(classification);
 
     return (
       <>
-        {classificationLabel && (
+        {presentation && (
           <span
-            className={`move-classification-dot move-classification-${classification}`}
+            className={`move-classification-symbol move-classification-${classification}`}
             aria-hidden="true"
-          />
+            title={presentation.label}
+          >
+            {presentation.symbol}
+          </span>
         )}
         <span>{san}</span>
       </>
@@ -168,6 +166,12 @@ export default function MoveHistory({
                   const isBlackActive = currentMoveIndex === pair.blackIndex;
                   const whiteSan = pair.white?.san || pair.white;
                   const blackSan = pair.black ? (pair.black?.san || pair.black) : null;
+                  const whiteClassification = getClassificationPresentation(
+                    moveClassifications.get(pair.whiteIndex),
+                  );
+                  const blackClassification = getClassificationPresentation(
+                    moveClassifications.get(pair.blackIndex),
+                  );
 
                   return (
                     <tr key={pair.moveNumber}>
@@ -178,8 +182,8 @@ export default function MoveHistory({
                           className={`move-btn ${isWhiteActive ? 'active' : ''}`}
                           onClick={() => onSelectMove && onSelectMove(pair.whiteIndex)}
                           ref={isWhiteActive ? activeBtnRef : null}
-                          aria-label={`Move ${pair.moveNumber} White: ${whiteSan}${classificationLabels[moveClassifications.get(pair.whiteIndex)] ? `, ${classificationLabels[moveClassifications.get(pair.whiteIndex)]}` : ''}`}
-                          title={classificationLabels[moveClassifications.get(pair.whiteIndex)] || undefined}
+                          aria-label={`Move ${pair.moveNumber} White: ${whiteSan}${whiteClassification ? `, ${whiteClassification.label}` : ''}`}
+                          title={whiteClassification?.label}
                         >
                           {renderMove(pair.white, pair.whiteIndex)}
                         </button>
@@ -191,8 +195,8 @@ export default function MoveHistory({
                             className={`move-btn ${isBlackActive ? 'active' : ''}`}
                             onClick={() => onSelectMove && onSelectMove(pair.blackIndex)}
                             ref={isBlackActive ? activeBtnRef : null}
-                            aria-label={`Move ${pair.moveNumber} Black: ${blackSan}${classificationLabels[moveClassifications.get(pair.blackIndex)] ? `, ${classificationLabels[moveClassifications.get(pair.blackIndex)]}` : ''}`}
-                            title={classificationLabels[moveClassifications.get(pair.blackIndex)] || undefined}
+                            aria-label={`Move ${pair.moveNumber} Black: ${blackSan}${blackClassification ? `, ${blackClassification.label}` : ''}`}
+                            title={blackClassification?.label}
                           >
                             {renderMove(pair.black, pair.blackIndex)}
                           </button>
